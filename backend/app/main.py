@@ -20,7 +20,7 @@ from app.config import get_settings
 from app.database import SessionLocal, get_db, init_db
 from app.mcp_server import build_mcp_http_app, current_user_id_var, mcp
 from app.models import Dish, Restaurant
-from app.routers import auth, cart, orders, restaurants
+from app.routers import auth, cart, chat, orders, restaurants
 from app.seed import seed_database
 from app.simulator import run_order_simulator
 
@@ -142,6 +142,7 @@ def create_app() -> FastAPI:
     application.include_router(auth.router)
     application.include_router(restaurants.router)
     application.include_router(cart.router)
+    application.include_router(chat.router)
     application.include_router(orders.router)
 
     @application.get("/health", tags=["health"])
