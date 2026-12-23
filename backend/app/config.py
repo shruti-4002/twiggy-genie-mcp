@@ -71,6 +71,17 @@ class Settings:
             "yes",
         }
 
+        raw_mcp_hosts = os.getenv(
+            "MCP_ALLOWED_HOSTS",
+            "localhost:*,127.0.0.1:*,testserver,testclient",
+        )
+        self.mcp_allowed_hosts: list[str] = [
+            host.strip() for host in raw_mcp_hosts.split(",") if host.strip()
+        ]
+        self.mcp_disable_dns_rebinding: bool = os.getenv(
+            "MCP_DISABLE_DNS_REBINDING", "false"
+        ).lower() in {"1", "true", "yes"}
+
 
 @lru_cache
 def get_settings() -> Settings:
