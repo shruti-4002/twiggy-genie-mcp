@@ -3,9 +3,10 @@
 An AI-powered food ordering platform built with a **FastAPI** commerce backend, a **remote Streamable HTTP MCP server** mounted at `/mcp` with deterministic Python safety guardrails, and a **React (Vite + Tailwind CSS)** conversational web agent.
 
 ## Live Deployment Links
-- **Live Frontend URL**: `https://<YOUR_VERCEL_APP>.vercel.app` *(update after Vercel deploy)*
-- **Live Backend / API URL**: `https://<YOUR_RENDER_SERVICE>.onrender.com` *(update after Render deploy)*
-- **Remote MCP Endpoint**: `https://<YOUR_RENDER_SERVICE>.onrender.com/mcp`
+- **Live App (Frontend):** https://frontend-sandy-five-13.vercel.app
+- **Backend / API URL:** https://twiggy-genie-mcp-6g5l.onrender.com
+- **Health Check:** https://twiggy-genie-mcp-6g5l.onrender.com/health
+- **Remote MCP Endpoint:** https://twiggy-genie-mcp-6g5l.onrender.com/mcp
 
 ---
 
@@ -48,7 +49,7 @@ All 8 tools require `Authorization: Bearer <jwt>` and derive `user_id` strictly 
 ### 1. Generate a Fresh Eval Bearer Token (`POST /api/eval/token`)
 
 ```bash
-curl -X POST "https://<YOUR_RENDER_SERVICE>.onrender.com/api/eval/token" \
+curl -X POST "https://twiggy-genie-mcp-6g5l.onrender.com/api/eval/token" \
   -H "Content-Type: application/json" \
   -d '{
     "diet": "veg",
@@ -67,14 +68,14 @@ Returns:
 
 ### 2. Connect External MCP Clients (Claude Desktop / Cursor / MCP Inspector)
 
-Use the returned JWT as `Authorization: Bearer <token>` against `https://<YOUR_RENDER_SERVICE>.onrender.com/mcp` (or `http://127.0.0.1:8000/mcp` locally):
+Use the returned JWT as `Authorization: Bearer <token>` against `https://twiggy-genie-mcp-6g5l.onrender.com/mcp` (or `http://127.0.0.1:8000/mcp` locally):
 
 ```json
 {
   "mcpServers": {
     "twiggy-genie": {
       "type": "streamable-http",
-      "url": "https://<YOUR_RENDER_SERVICE>.onrender.com/mcp",
+      "url": "https://twiggy-genie-mcp-6g5l.onrender.com/mcp",
       "headers": {
         "Authorization": "Bearer <YOUR_EVAL_OR_LOGIN_JWT>"
       }
