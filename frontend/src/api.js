@@ -1,5 +1,13 @@
-const RAW_BASE = import.meta.env.VITE_API_BASE_URL || "/api";
-export const API_BASE_URL = RAW_BASE.replace(/\/+$/, "");
+function normalizeApiBase(rawValue) {
+  const cleaned = (rawValue || "/api").trim().replace(/\/+$/, "");
+  if (!cleaned || cleaned === "/api") return "/api";
+  if (/^https?:\/\//i.test(cleaned) && !cleaned.endsWith("/api")) {
+    return `${cleaned}/api`;
+  }
+  return cleaned;
+}
+
+export const API_BASE_URL = normalizeApiBase(import.meta.env.VITE_API_BASE_URL);
 
 let onUnauthorizedHandler = null;
 let onSlowRequestHandler = null;

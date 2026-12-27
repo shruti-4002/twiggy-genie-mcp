@@ -78,19 +78,24 @@ class Settings:
         self.mcp_allowed_hosts: list[str] = [
             host.strip() for host in raw_mcp_hosts.split(",") if host.strip()
         ]
+        render_host = os.getenv("RENDER_EXTERNAL_HOSTNAME", "").strip()
+        if render_host and render_host not in self.mcp_allowed_hosts:
+            self.mcp_allowed_hosts.append(render_host)
+            self.mcp_allowed_hosts.append(f"{render_host}:*")
+
         self.mcp_disable_dns_rebinding: bool = os.getenv(
             "MCP_DISABLE_DNS_REBINDING", "false"
         ).lower() in {"1", "true", "yes"}
 
         self.port: int = int(os.getenv("PORT", "8000"))
-        self.mcp_internal_url: str = os.getenv(
-            "MCP_INTERNAL_URL", f"http://127.0.0.1:{self.port}/mcp"
-        ).strip()
+        self.mcp_internal_url: str = (
+            os.getenv("MCP_INTERNAL_URL") or ""
+        ).strip() or f"http://127.0.0.1:{self.port}/mcp"
 
         # LLM configuration
         self.llm_provider: str = os.getenv("LLM_PROVIDER", "gemini").strip().lower()
         self.gemini_api_key: str = os.getenv("GEMINI_API_KEY", "").strip()
-        self.gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
+        self.gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
         self.groq_api_key: str = os.getenv("GROQ_API_KEY", "").strip()
         self.groq_model: str = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile").strip()
 

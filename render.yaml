@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: twiggy-genie-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false # Set your Neon or Supabase PostgreSQL URI (postgresql://...?sslmode=require)
+      - key: JWT_SECRET
+        generateValue: true
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: GEMINI_API_KEY
+        sync: false # Paste your Gemini API key in Render Dashboard
+      - key: GEMINI_MODEL
+        # Defaulted to gemini-3.5-flash-lite for low latency & availability (gemini-3.8-flash hit upstream 503 during evals)
+        value: gemini-3.5-flash-lite
+      - key: ALLOWED_ORIGINS
+        sync: false # Comma-separated frontend URLs, e.g. https://twiggy-genie.vercel.app,http://localhost:5173
+      - key: MCP_ALLOWED_HOSTS
+        value: localhost:*,127.0.0.1:*
+      - key: MCP_DISABLE_DNS_REBINDING
+        # Managed cloud proxy (Render) validates Host; avoids 421 Invalid Host header across custom/preview hostnames
+        value: "true"
+      - key: ORDER_STEP_SECONDS
+        value: "20"
+      # Optional Groq OpenAI-compatible fallback
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: llama-3.3-70b-versatile
