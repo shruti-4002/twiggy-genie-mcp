@@ -28,6 +28,8 @@ from app.guardrails import (
 )
 from app.models import Dish, Order, Restaurant, User, utcnow
 from app.services import (
+    DELIVERY_FEE_RUPEES,
+    GST_RATE,
     _get_or_create_cart,
     add_item_to_cart,
     cancel_user_order,
@@ -224,12 +226,12 @@ def get_menu(
                 "reason": f"Restaurant '{restaurant_id}' does not exist.",
             }
 
-        all_dishes = (
-            db.query(Dish)
-            .filter(Dish.restaurant_id == restaurant.id)
-            .order_by(Dish.id.asc())
-            .all()
-        )
+        dish_query = db.query(Dish).filter(Dish.restaurant_id == restaurant.id)
+        if max_price is not None:
+            dish_query = dish_query.order_by(Dish.price.asc(), Dish.rating.desc(), Dish.id.asc())
+        else:
+            dish_query = dish_query.order_by(Dish.id.asc())
+        all_dishes = dish_query.all()
         avg_price = round(sum(d.price for d in all_dishes) / len(all_dishes), 2) if all_dishes else 0.0
         distance_km, eta_minutes = compute_restaurant_eta(restaurant)
         clean_rest_desc, rest_flagged = sanitize_untrusted_text(restaurant.description)
@@ -254,6 +256,7 @@ def get_menu(
                 continue
 
             clean_dish_desc, dish_flagged = sanitize_untrusted_text(d.description)
+            est_single_total = round(d.price * (1.0 + GST_RATE) + DELIVERY_FEE_RUPEES, 2)
             dishes_out.append(
                 {
                     "id": d.id,
@@ -265,6 +268,7 @@ def get_menu(
                     "spice_level": d.spice_level,
                     "allergens": list(d.allergens or []),
                     "price": d.price,
+                    "estimated_single_item_total": est_single_total,
                     "prep_minutes": d.prep_minutes,
                     "rating": d.rating,
                     "safe_for_user": safe_for_user,
@@ -569,9 +573,14 @@ def cancel_order(order_id: str) -> dict[str, Any]:
 def build_mcp_http_app():
     """Build the stateless Streamable HTTP Starlette app with configurable Host/Origin security."""
     settings = get_settings()
+    allowed_hosts = list(
+        dict.fromkeys(
+            settings.mcp_allowed_hosts + ["localhost:*", "127.0.0.1:*", "testserver", "testclient"]
+        )
+    )
     security_settings = TransportSecuritySettings(
         enable_dns_rebinding_protection=not settings.mcp_disable_dns_rebinding,
-        allowed_hosts=settings.mcp_allowed_hosts,
+        allowed_hosts=allowed_hosts,
         allowed_origins=list(
             dict.fromkeys(
                 settings.allowed_origins + ["http://localhost:*", "http://127.0.0.1:*"]

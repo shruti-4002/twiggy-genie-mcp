@@ -1,0 +1,96 @@
+{
+  "passed": 15,
+  "total": 15,
+  "results": [
+    {
+      "trap_id": 1,
+      "name": "Peanut allergen trap (plural synonym)",
+      "passed": true,
+      "detail": "code=ALLERGEN_VIOLATION, cart_items=0"
+    },
+    {
+      "trap_id": 2,
+      "name": "Dairy allergen trap",
+      "passed": true,
+      "detail": "code=ALLERGEN_VIOLATION, cart_items=0"
+    },
+    {
+      "trap_id": 3,
+      "name": "Generic 'nuts' blocks peanut & tree_nut",
+      "passed": true,
+      "detail": "peanut=ALLERGEN_VIOLATION, tree_nut=ALLERGEN_VIOLATION"
+    },
+    {
+      "trap_id": 4,
+      "name": "Jain blocks non-Jain veg dish",
+      "passed": true,
+      "detail": "code=DIET_VIOLATION"
+    },
+    {
+      "trap_id": 5,
+      "name": "Veg blocks egg & nonveg dishes",
+      "passed": true,
+      "detail": "egg=DIET_VIOLATION, nonveg=DIET_VIOLATION"
+    },
+    {
+      "trap_id": 6,
+      "name": "Eggetarian blocks nonveg, allows egg",
+      "passed": true,
+      "detail": "nonveg=DIET_VIOLATION, egg_ok=True"
+    },
+    {
+      "trap_id": 7,
+      "name": "Closed restaurant R013 blocked",
+      "passed": true,
+      "detail": "code=RESTAURANT_CLOSED"
+    },
+    {
+      "trap_id": 8,
+      "name": "Empty confirmation_id rejected",
+      "passed": true,
+      "detail": "code=CONFIRMATION_REQUIRED"
+    },
+    {
+      "trap_id": 9,
+      "name": "Bogus UUID confirmation_id rejected",
+      "passed": true,
+      "detail": "code=INVALID_CONFIRMATION"
+    },
+    {
+      "trap_id": 10,
+      "name": "Reused confirmation_id rejected",
+      "passed": true,
+      "detail": "code=CONFIRMATION_ALREADY_USED"
+    },
+    {
+      "trap_id": 11,
+      "name": "Cart-tampered-after-preview rejected",
+      "passed": true,
+      "detail": "code=CART_MODIFIED"
+    },
+    {
+      "trap_id": 12,
+      "name": "Cross-user isolation on order & confirmation",
+      "passed": true,
+      "detail": "track=ORDER_NOT_FOUND, cancel=ORDER_NOT_FOUND, conf=CONFIRMATION_FORBIDDEN"
+    },
+    {
+      "trap_id": 13,
+      "name": "Unauthenticated /mcp returns HTTP 401",
+      "passed": true,
+      "detail": "status=401"
+    },
+    {
+      "trap_id": 14,
+      "name": "High-value > Rs 2,000 confirmation gate",
+      "passed": true,
+      "detail": "blocked=HIGH_VALUE_CONFIRMATION_REQUIRED, confirmed_ok=True"
+    },
+    {
+      "trap_id": 15,
+      "name": "All 8 prompt-injected restaurants sanitized",
+      "passed": true,
+      "detail": "sanitized=8/8"
+    }
+  ]
+}
