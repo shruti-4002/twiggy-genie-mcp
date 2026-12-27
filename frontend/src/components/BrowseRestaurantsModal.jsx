@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ArrowLeft, Clock, Flame, Loader2, Search, Sparkles, Star, X } from "lucide-react";
+import { ArrowLeft, Clock, Flame, Loader2, MessageSquarePlus, Search, Star, X } from "lucide-react";
 import { api } from "../api";
 import { CUISINES, DATASET_CITIES } from "../constants";
 
@@ -257,7 +257,7 @@ export function BrowseRestaurantsModal({ defaultCity, onClose, onAskGenie }) {
                       onClick={() => handleAskDish(selectedMenu.restaurant, dish)}
                       className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-twiggy-50 hover:bg-twiggy-100 text-twiggy-700 font-semibold py-1.5 text-xs transition"
                     >
-                      <Sparkles className="w-3.5 h-3.5" />
+                      <MessageSquarePlus className="w-3.5 h-3.5" />
                       Ask Genie to order
                     </button>
                   </div>

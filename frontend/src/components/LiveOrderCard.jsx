@@ -1,6 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { Ban, CheckCircle2, Clock, Loader2, PackageCheck, Truck } from "lucide-react";
-import { api, ApiError, getOrderId, getOrderItems, subscribeOrderEvents } from "../api";
+import {
+  aggregateOrderItems,
+  api,
+  ApiError,
+  getOrderId,
+  getOrderItems,
+  subscribeOrderEvents,
+} from "../api";
 import { ORDER_STEPS } from "../constants";
 
 export function LiveOrderCard({ initialOrder, token, onOrderUpdated }) {
@@ -35,7 +42,7 @@ export function LiveOrderCard({ initialOrder, token, onOrderUpdated }) {
   const canCancel = order.status === "PLACED" || order.status === "ACCEPTED";
   const isCancelled = order.status === "CANCELLED";
   const currentIdx = ORDER_STEPS.findIndex((s) => s.key === order.status);
-  const items = getOrderItems(order);
+  const items = aggregateOrderItems(getOrderItems(order));
 
   const handleCancel = async () => {
     if (!orderId) return;

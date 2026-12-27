@@ -6,19 +6,40 @@ import {
   Loader2,
   Mic,
   MicOff,
+  RotateCcw,
   Send,
-  Sparkles,
   User as UserIcon,
   Volume2,
   VolumeX,
 } from "lucide-react";
+import { aggregateOrderItems } from "../api";
 import { ToolTracePanel } from "./ToolTracePanel";
 import { OrderPreviewCard } from "./OrderPreviewCard";
 import { LiveOrderCard } from "./LiveOrderCard";
 
+function previewMatchesCart(preview, cart) {
+  if (!preview || !cart || !Array.isArray(cart.items) || cart.items.length === 0) {
+    return false;
+  }
+  if (cart.restaurant_id && preview.restaurant_id && cart.restaurant_id !== preview.restaurant_id) {
+    return false;
+  }
+  if (Math.abs(Number(cart.total_amount || 0) - Number(preview.total_amount || 0)) > 0.05) {
+    return false;
+  }
+  const cartItems = cart.items || [];
+  const prevItems = preview.items || [];
+  if (cartItems.length !== prevItems.length) {
+    return false;
+  }
+  const prevMap = new Map(prevItems.map((i) => [i.dish_id, Number(i.quantity || 0)]));
+  return cartItems.every((i) => prevMap.get(i.dish_id) === Number(i.quantity || 0));
+}
+
 export function ChatPanel({
   user,
   token,
+  cart,
   messages,
   suggestions,
   streaming,
@@ -128,14 +149,14 @@ export function ChatPanel({
               <div className="rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50/80 to-white p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="space-y-1">
                   <div className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-twiggy-700">
-                    <Sparkles className="w-3.5 h-3.5" />
+                    <RotateCcw className="w-3.5 h-3.5" />
                     Order Your Usual
                   </div>
                   <div className="text-sm font-bold text-slate-900">
                     {suggestions.usual_order.restaurant_name}
                   </div>
                   <div className="text-xs text-slate-600">
-                    {suggestions.usual_order.items
+                    {aggregateOrderItems(suggestions.usual_order.items)
                       .map((i) => `${i.quantity}× ${i.dish_name}`)
                       .join(", ")}{" "}
                     · ₹{suggestions.usual_order.total_amount.toFixed(0)}
@@ -177,8 +198,14 @@ export function ChatPanel({
             </div>
           </div>
         ) : (
-          messages.map((msg) => {
+          messages.map((msg, msgIdx) => {
             const isUser = msg.role === "user";
+            const hasNewerPreviewOrOrder = messages
+              .slice(msgIdx + 1)
+              .some((later) => Boolean(later.preview || later.order));
+            const previewSuperseded =
+              Boolean(msg.preview) &&
+              (hasNewerPreviewOrOrder || !previewMatchesCart(msg.preview, cart));
             return (
               <div
                 key={msg.id}
@@ -218,6 +245,7 @@ export function ChatPanel({
                         <OrderPreviewCard
                           preview={msg.preview}
                           disabled={streaming}
+                          superseded={previewSuperseded}
                           onConfirm={onSendMessage}
                         />
                       )}

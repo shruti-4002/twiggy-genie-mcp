@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Sparkles, ShieldCheck, UtensilsCrossed, AlertCircle, Loader2 } from "lucide-react";
+import { ShieldCheck, UtensilsCrossed, AlertCircle, Loader2 } from "lucide-react";
 import { api, ApiError } from "../api";
 import { DATASET_ALLERGENS, DATASET_CITIES, DIET_OPTIONS } from "../constants";
 
@@ -17,10 +17,10 @@ export function AuthScreen({ onAuthenticated, initialNotice }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [city, setCity] = useState("Bengaluru");
-  const [address, setAddress] = useState("Indiranagar 100ft Rd, Bengaluru");
+  const [address, setAddress] = useState("");
   const [diet, setDiet] = useState("veg");
   const [allergens, setAllergens] = useState([]);
-  const [budget, setBudget] = useState(500);
+  const [budget, setBudget] = useState("");
 
   const toggleAllergen = (item) => {
     setAllergens((prev) =>
@@ -58,6 +58,12 @@ export function AuthScreen({ onAuthenticated, initialNotice }) {
   const handleSignup = async (e) => {
     e.preventDefault();
     setError(null);
+    const trimmedBudget = String(budget).trim();
+    const parsedBudget = trimmedBudget === "" ? 500 : Number(trimmedBudget);
+    if (!Number.isFinite(parsedBudget) || parsedBudget <= 0) {
+      setError("Please enter a valid positive default budget (₹).");
+      return;
+    }
     setLoading(true);
     try {
       const res = await api.signup({
@@ -68,7 +74,7 @@ export function AuthScreen({ onAuthenticated, initialNotice }) {
         address: address.trim() || `City Center, ${city}`,
         diet,
         allergens,
-        budget: Number(budget) > 0 ? Number(budget) : 500,
+        budget: parsedBudget,
       });
       onAuthenticated(res);
     } catch (err) {
@@ -94,9 +100,8 @@ export function AuthScreen({ onAuthenticated, initialNotice }) {
 
         {/* 1-Click Demo Cards */}
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 mb-4">
-          <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2.5">
-            <Sparkles className="w-3.5 h-3.5 text-twiggy-500" />
-            Instant 1-Click Demo Accounts
+          <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2.5">
+            1-Click Demo Accounts
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <button
@@ -260,10 +265,11 @@ export function AuthScreen({ onAuthenticated, initialNotice }) {
                   </label>
                   <input
                     type="number"
-                    min={50}
+                    min={1}
                     step={50}
                     value={budget}
-                    onChange={(e) => setBudget(Number(e.target.value))}
+                    onChange={(e) => setBudget(e.target.value)}
+                    placeholder="500"
                     className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-twiggy-500 focus:outline-none"
                   />
                 </div>
@@ -275,9 +281,9 @@ export function AuthScreen({ onAuthenticated, initialNotice }) {
                 </label>
                 <input
                   type="text"
-                  required
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
+                  placeholder={`Area / Street, ${city}`}
                   className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-twiggy-500 focus:outline-none"
                 />
               </div>

@@ -5,12 +5,12 @@ import {
   Minus,
   Plus,
   RefreshCw,
+  RotateCcw,
   ShoppingBag,
-  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
-import { api, getOrderId, getOrderItems } from "../api";
+import { aggregateOrderItems, api, getOrderId, getOrderItems } from "../api";
 import { LiveOrderCard } from "./LiveOrderCard";
 
 export function CartOrdersSidebar({
@@ -272,7 +272,7 @@ export function CartOrdersSidebar({
             >
               <div className="min-w-0">
                 <div className="text-[11px] font-bold text-twiggy-700 flex items-center gap-1">
-                  <Sparkles className="w-3 h-3" />
+                  <RotateCcw className="w-3 h-3" />
                   Reorder Usual
                 </div>
                 <div className="text-xs font-semibold text-slate-800 truncate">
@@ -288,7 +288,12 @@ export function CartOrdersSidebar({
           {activeTrackedOrder && (
             <div>
               <div className="flex items-center justify-between mb-1">
-                <span className="text-[11px] font-semibold text-slate-500">Live Tracking</span>
+                <span className="text-[11px] font-semibold text-slate-500">
+                  {activeTrackedOrder.status === "DELIVERED" ||
+                  activeTrackedOrder.status === "CANCELLED"
+                    ? "Order Details"
+                    : "Live Tracking"}
+                </span>
                 <button
                   type="button"
                   onClick={() => setTrackedOrderId(null)}
@@ -311,7 +316,8 @@ export function CartOrdersSidebar({
             <div className="space-y-2.5">
               {orders.map((ord) => {
                 const oid = getOrderId(ord);
-                const ordItems = getOrderItems(ord);
+                const ordItems = aggregateOrderItems(getOrderItems(ord));
+                const isTerminal = ord.status === "DELIVERED" || ord.status === "CANCELLED";
                 const badgeClass =
                   ord.status === "CANCELLED"
                     ? "bg-red-50 text-red-700 border-red-200"
@@ -348,7 +354,7 @@ export function CartOrdersSidebar({
                         onClick={() => setTrackedOrderId(oid)}
                         className="text-xs font-semibold text-twiggy-600 hover:text-twiggy-700"
                       >
-                        Track Live
+                        {isTerminal ? "View Details" : "Track Live"}
                       </button>
                     </div>
                   </div>

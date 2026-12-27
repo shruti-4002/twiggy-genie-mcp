@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, Clock, Receipt, ShieldAlert } from "lucide-react";
 
-export function OrderPreviewCard({ preview, disabled, onConfirm }) {
+export function OrderPreviewCard({ preview, disabled, superseded = false, onConfirm }) {
   const [secondsLeft, setSecondsLeft] = useState(() => {
     const diff = Math.floor((new Date(preview.expires_at).getTime() - Date.now()) / 1000);
     return Math.max(0, diff);
@@ -18,6 +18,7 @@ export function OrderPreviewCard({ preview, disabled, onConfirm }) {
   const mins = Math.floor(secondsLeft / 60);
   const secs = secondsLeft % 60;
   const expired = secondsLeft <= 0;
+  const inactive = expired || superseded;
 
   const confirmText = preview.requires_high_value_confirmation
     ? `Yes, I explicitly confirm this high-value order of ₹${preview.total_amount.toFixed(
@@ -41,13 +42,15 @@ export function OrderPreviewCard({ preview, disabled, onConfirm }) {
         </div>
         <span
           className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-            expired
+            superseded
+              ? "bg-slate-100 text-slate-500"
+              : expired
               ? "bg-red-100 text-red-700"
               : "bg-white border border-orange-200 text-twiggy-700"
           }`}
         >
           <Clock className="w-3 h-3" />
-          {expired ? "Expired" : `${mins}:${secs.toString().padStart(2, "0")}`}
+          {superseded ? "Superseded" : expired ? "Expired" : `${mins}:${secs.toString().padStart(2, "0")}`}
         </span>
       </div>
 
@@ -104,7 +107,7 @@ export function OrderPreviewCard({ preview, disabled, onConfirm }) {
 
         <button
           type="button"
-          disabled={disabled || expired}
+          disabled={disabled || inactive}
           onClick={() => onConfirm(confirmText)}
           className={`w-full inline-flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold text-white transition disabled:opacity-50 ${
             preview.requires_high_value_confirmation
@@ -113,7 +116,9 @@ export function OrderPreviewCard({ preview, disabled, onConfirm }) {
           }`}
         >
           <CheckCircle2 className="w-4 h-4" />
-          {expired
+          {superseded
+            ? "Preview Superseded — Cart Updated"
+            : expired
             ? "Preview Expired — Ask Genie Again"
             : preview.requires_high_value_confirmation
             ? `Confirm High-Value Order (₹${preview.total_amount.toFixed(2)})`

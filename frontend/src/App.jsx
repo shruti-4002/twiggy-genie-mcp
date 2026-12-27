@@ -235,7 +235,7 @@ export function App() {
           },
           onPreview: (preview) => {
             setMessages((prev) =>
-              prev.map((m) => (m.id === assistantMsgId ? { ...m, preview } : m))
+              prev.map((m) => (m.id === assistantMsgId ? { ...m, preview: preview || null } : m))
             );
           },
           onOrderUpdate: (order) => {
@@ -372,6 +372,7 @@ export function App() {
           <ChatPanel
             user={user}
             token={token}
+            cart={cart}
             messages={messages}
             suggestions={suggestions}
             streaming={streaming}

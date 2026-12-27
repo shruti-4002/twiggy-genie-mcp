@@ -425,3 +425,66 @@ def test_order_sse_events_and_user_isolation(app_and_client):
     assert len(events) >= 1
     assert events[-1]["event"] == "status"
     assert events[-1]["data"]["status"] == "DELIVERED"
+
+
+def test_add_to_cart_after_preview_clears_stale_preview(app_and_client):
+    app, client = app_and_client
+    tok = _eval_token(client, diet="veg", city="Bengaluru", budget=1000.0)
+
+    with SessionLocal() as db:
+        r001_veg = (
+            db.query(Dish)
+            .filter(Dish.restaurant_id == "R001", Dish.veg_type == "veg")
+            .order_by(Dish.id.asc())
+            .limit(2)
+            .all()
+        )
+        assert len(r001_veg) == 2
+        dish1, dish2 = r001_veg[0], r001_veg[1]
+
+    provider = ScriptedLLMProvider(
+        turns=[
+            LLMResponse(
+                tool_calls=[
+                    ToolCallRequest(name="add_to_cart", args={"dish_id": dish1.id, "quantity": 1}, call_id="s1")
+                ],
+                input_tokens=40,
+                output_tokens=10,
+            ),
+            LLMResponse(
+                tool_calls=[ToolCallRequest(name="preview_order", args={}, call_id="s2")],
+                input_tokens=50,
+                output_tokens=8,
+            ),
+            # Cart mutated AFTER preview_order -> stale preview must be cleared!
+            LLMResponse(
+                tool_calls=[
+                    ToolCallRequest(name="add_to_cart", args={"dish_id": dish2.id, "quantity": 1}, call_id="s3")
+                ],
+                input_tokens=60,
+                output_tokens=10,
+            ),
+            LLMResponse(
+                text="I added the second item to your cart. Let me know when to preview again.",
+                input_tokens=70,
+                output_tokens=14,
+            ),
+        ]
+    )
+    app.state.llm_provider_override = provider
+    try:
+        res = client.post(
+            "/api/chat",
+            headers=_headers(tok),
+            json={"message": "Add dish 1, preview, then also add dish 2", "session_id": "stale-preview-sess"},
+        )
+        assert res.status_code == 200
+        events = _parse_sse_events(res.text)
+        preview_events = [e["data"]["preview_data"] for e in events if e["event"] == "preview"]
+        assert len(preview_events) == 2
+        assert preview_events[0] is not None and preview_events[0]["confirmation_id"]
+        assert preview_events[1] is None
+        done_ev = next(e["data"] for e in events if e["event"] == "done")
+        assert done_ev["preview"] is None
+    finally:
+        app.state.llm_provider_override = None

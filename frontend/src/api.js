@@ -34,6 +34,25 @@ export function getOrderItems(order) {
     : order.items || [];
 }
 
+export function aggregateOrderItems(items) {
+  const grouped = new Map();
+  for (const item of items || []) {
+    const key = item.dish_id || item.dish_name;
+    const prev = grouped.get(key);
+    if (prev) {
+      prev.quantity += Number(item.quantity || 0);
+      prev.line_total += Number(item.line_total || 0);
+    } else {
+      grouped.set(key, {
+        ...item,
+        quantity: Number(item.quantity || 0),
+        line_total: Number(item.line_total || 0),
+      });
+    }
+  }
+  return Array.from(grouped.values());
+}
+
 async function apiFetch(path, options = {}) {
   const { token, skipAuthClear, headers, ...rest } = options;
   const reqHeaders = new Headers(headers);

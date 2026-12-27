@@ -27,7 +27,7 @@ from app.models import ChatMessage, Order, User, utcnow
 logger = logging.getLogger(__name__)
 
 IST_TZ = timezone(timedelta(hours=5, minutes=30))
-MAX_TOOL_ROUNDS = 8
+MAX_TOOL_ROUNDS = 12
 MAX_HISTORY_MESSAGES = 16
 
 # Per-1M token USD pricing table
@@ -186,6 +186,7 @@ MANDATORY RULES:
 3. HARD PREVIEW + CONFIRMATION GATE & BULK ORDERS:
    - NEVER call `place_order` on the same turn as `add_to_cart` or `preview_order` unless a previous turn ALREADY showed the itemized preview with a `confirmation_id` AND the user explicitly confirmed in this turn.
    - Always call `preview_order`, display the itemized summary (restaurant, dishes, quantities, ₹ total, ETA, and any budget warning if > ₹{user.budget:.0f}), and ask the user to confirm before calling `place_order`.
+   - Once the requested item(s) are added and `preview_order` succeeds, STOP calling tools immediately and summarize the preview—do not pile on extra unrequested dishes or combos, especially if they would push the cart over budget.
    - If `requires_high_value_confirmation` is true (total > ₹2,000), explicitly state the exact ₹ total and ask for a second explicit confirmation before passing `confirm_high_value=true`.
    - If the user asks for a bulk quantity (e.g. 5+ items) whose estimated total will exceed ₹2,000—even if the exact dish isn't available and you propose alternatives—explicitly mention the estimated ₹ total (> ₹2,000) and note that high-value orders above ₹2,000 require explicit confirmation.
 4. PRICE & TOTAL BUDGET MATH:
@@ -219,6 +220,8 @@ def _extract_prior_confirmations(history: list[ChatMessage]) -> set[str]:
         for entry in traces:
             if not isinstance(entry, dict):
                 continue
+            if entry.get("name") == "add_to_cart" and entry.get("ok"):
+                ids.clear()
             if entry.get("name") == "preview_order" and entry.get("ok"):
                 cid = entry.get("confirmation_id")
                 if cid:
@@ -648,6 +651,7 @@ async def stream_agent_turn(
     total_output_tokens = 0
     tool_trace: list[dict[str, Any]] = []
     mutated_in_current_turn = False
+    preview_invalidated = False
     latest_cart: dict[str, Any] | None = None
     latest_preview: dict[str, Any] | None = None
     latest_order: dict[str, Any] | None = None
@@ -794,15 +798,21 @@ async def stream_agent_turn(
                             latest_cart = parsed_result["cart"]
                             if tc.name == "add_to_cart":
                                 yield {"event": "cart_update", "data": {"cart": latest_cart}}
+                                if latest_preview is not None:
+                                    latest_preview = None
+                                    preview_invalidated = True
+                                    yield {"event": "preview", "data": {"preview_data": None}}
 
                         if tc.name == "preview_order" and ok:
                             latest_preview = parsed_result
+                            preview_invalidated = False
                             yield {"event": "preview", "data": {"preview_data": parsed_result}}
 
                         if tc.name in ("place_order", "track_order", "cancel_order") and ok and parsed_result.get("order"):
                             latest_order = parsed_result["order"]
                             yield {"event": "order_update", "data": {"order": latest_order}}
                             if tc.name == "place_order":
+                                latest_preview = None
                                 empty_cart = {
                                     "items": [],
                                     "subtotal": 0.0,
@@ -823,7 +833,28 @@ async def stream_agent_turn(
                         )
                 else:
                     if not final_reply:
-                        final_reply = "I completed those checks—please let me know how you'd like to proceed."
+                        wrap_note = (
+                            "Tool-step limit reached. Do NOT call any more tools. "
+                            "Summarize the current cart and search findings accurately for the user."
+                        )
+                        if preview_invalidated:
+                            wrap_note += (
+                                " Note: the cart was modified after the earlier preview, so that preview "
+                                "was invalidated—invite the user to preview the updated cart."
+                            )
+                        wrap_conversation = conversation + [{"role": "user", "content": wrap_note}]
+                        wrap_resp = await provider.generate(
+                            system_instruction=system_instruction,
+                            conversation=wrap_conversation,
+                            tools=[],
+                        )
+                        total_input_tokens += wrap_resp.input_tokens
+                        total_output_tokens += wrap_resp.output_tokens
+                        final_reply = wrap_resp.text.strip() or (
+                            "I updated your cart and checked the available options—please ask me to preview your cart whenever you're ready to checkout."
+                            if preview_invalidated or latest_cart
+                            else "I checked the available options—please let me know which dish or restaurant you'd like to pick."
+                        )
 
     except Exception as exc:
         logger.exception("Agent turn failed for user=%s session=%s", user.id, resolved_session_id)
